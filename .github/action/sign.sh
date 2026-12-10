@@ -6,8 +6,8 @@ set -eu
 bin=${RUNNER_TEMP:?}/update-bin
 key=$RUNNER_TEMP/update-signing.key
 case ${ACTION_REF:-} in
-	v[0-9]*.*.*) sh "$GITHUB_ACTION_PATH/install.sh" --dir "$bin" --version "$ACTION_REF" ;;
-	*) sh "$GITHUB_ACTION_PATH/install.sh" --dir "$bin" ;;
+	v[0-9]*.*.*) sh "$GITHUB_ACTION_PATH/.github/install.sh" --dir "$bin" --version "$ACTION_REF" ;;
+	*) sh "$GITHUB_ACTION_PATH/.github/install.sh" --dir "$bin" ;;
 esac
 (umask 077 && printf '%s\n' "$UPDATE_KEY" > "$key")
 trap 'rm -f "$key"' EXIT

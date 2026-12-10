@@ -1,6 +1,6 @@
 #!/bin/sh
 # verify.sh DIST VERSION: install the signed release in DIST with update itself,
-# using the key in update.update, over a stand-in for an older install.
+# using the key built into c/cli/main.c, over a stand-in for an older install.
 set -eu
 dist=$(cd "$1" && pwd) version=$2
 work=$(mktemp -d)
@@ -10,7 +10,7 @@ chmod 755 "$work/update"
 {
 	echo 'update update'
 	echo "source $dist"
-	grep '^key ' update.update
+	sed -n 's/^#define SELF_KEY "\(.*\)"$/key ed25519:\1/p' c/cli/main.c
 	echo "path $work/update"
 } > "$work/update.update"
 ./update --now "$work/update.update"

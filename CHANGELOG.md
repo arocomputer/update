@@ -2,6 +2,13 @@
 
 Each release's notes live under its tag. "make release" refuses a version without them.
 
+## v0.2.0
+
+- `update self` updates update. Its `.update` file is built in, so the installer installs
+  the binary and nothing else; `~/.config/update` and `update.update` are gone.
+- The repository is split by language: `c/` and `go/`, with `conformance/` shared.
+  The Go package moved to `github.com/arocomputer/update/go`.
+
 ## v0.1.0
 
 The first release.

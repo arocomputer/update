@@ -1,7 +1,7 @@
 # Conformance
 
 Plain files that pin down how any implementation of `update` must behave. The C core
-(`tests/conformance.c`) and the Go package (`go/conformance_test.go`) both run every case
+(`c/tests/conformance.c`) and the Go package (`go/conformance_test.go`) both run every case
 here; a new implementation should too. When behavior changes, the cases change first.
 
 All files use the format's own syntax: whitespace-separated words, `//` comments, blank
