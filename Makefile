@@ -1,5 +1,5 @@
 # update: "make" builds the CLI and libupdate.a; "make test" runs every test
-# under AddressSanitizer and UBSan; "make release VERSION=X.Y.Z" releases.
+# (C under AddressSanitizer and UBSan, then Go); "make release VERSION=X.Y.Z" releases.
 CC      ?= cc
 CFLAGS  ?= -O2
 WARN     = -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Werror
@@ -8,28 +8,29 @@ PREFIX  ?= /usr/local
 VERSION ?= 0.0.0
 VERSION_TAG = $(if $(filter command line,$(origin VERSION)),$(VERSION),)
 
-LIB      = lib/update.c lib/crypto.c vendor/monocypher/monocypher.c vendor/monocypher/monocypher-ed25519.c
-CLI      = cli/main.c cli/sys.c
-HEADERS  = lib/update.h cli/sys.h
+LIB      = c/lib/update.c c/lib/crypto.c c/vendor/monocypher/monocypher.c c/vendor/monocypher/monocypher-ed25519.c
+CLI      = c/cli/main.c c/cli/sys.c
+HEADERS  = c/lib/update.h c/cli/sys.h
 
 all: update libupdate.a
 
 update: $(CLI) $(LIB) $(HEADERS)
 	$(CC) $(WARN) $(CFLAGS) $(LDFLAGS) -DUPDATE_VERSION='"$(VERSION)"' -o $@ $(CLI) $(LIB)
 
-libupdate.a: $(LIB) lib/update.h
+libupdate.a: $(LIB) c/lib/update.h
 	rm -rf build/lib && mkdir -p build/lib
 	cd build/lib && $(CC) $(WARN) $(CFLAGS) -c $(addprefix ../../,$(LIB))
 	$(AR) rcs $@ build/lib/*.o
 
-test: $(CLI) $(LIB) $(HEADERS) tests/unit.c tests/conformance.c
+test: $(CLI) $(LIB) $(HEADERS) c/tests/unit.c c/tests/conformance.c
 	mkdir -p build
-	$(CC) $(WARN) $(SAN) -o build/unit tests/unit.c $(LIB)
-	$(CC) $(WARN) $(SAN) -o build/conformance tests/conformance.c $(LIB)
+	$(CC) $(WARN) $(SAN) -o build/unit c/tests/unit.c $(LIB)
+	$(CC) $(WARN) $(SAN) -o build/conformance c/tests/conformance.c $(LIB)
 	$(CC) $(WARN) $(SAN) -o build/update-san $(CLI) $(LIB)
 	./build/unit
 	./build/conformance conformance
-	./tests/e2e.sh ./build/update-san
+	./c/tests/e2e.sh ./build/update-san
+	if command -v go >/dev/null; then cd go && go test ./...; else echo "go isn't installed; skipped the Go tests"; fi
 
 # Tag and push vVERSION; the Release workflow does the rest.
 release:

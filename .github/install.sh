@@ -3,22 +3,18 @@
 #
 #   curl -fsSL https://github.com/arocomputer/update/releases/latest/download/install.sh | sh
 #
+# It installs the update binary and nothing else; "update self" updates it later.
+#
 # Options: --dir DIR (default /usr/local/bin as root, else ~/.local/bin),
 #          --version X.Y.Z (default: latest).
-# It also puts update.update, which keeps update itself current, in
-# /etc/update as root or ~/.config/update otherwise, unless one is there.
 # The archive is checked against its SHA-256 in update.release, fetched over
-# HTTPS. After this first install, update checks its own releases' signatures.
+# HTTPS. After this first install, "update self" checks signatures.
 set -eu
 umask 022
 
 releases=${UPDATE_RELEASES:-https://github.com/arocomputer/update/releases}
 version=
-if [ "$(id -u)" = 0 ]; then
-	dir=/usr/local/bin conf=/etc/update
-else
-	dir=${HOME:?}/.local/bin conf=${XDG_CONFIG_HOME:-$HOME/.config}/update
-fi
+if [ "$(id -u)" = 0 ]; then dir=/usr/local/bin; else dir=${HOME:?}/.local/bin; fi
 
 fail() { printf 'update install: %s\n' "$*" >&2; exit 1; }
 
@@ -71,10 +67,4 @@ mv -f "$dir/update.new" "$dir/update"
 dir=$(cd "$dir" && pwd)
 printf 'Installed %s at %s/update.\n' "$("$dir/update" --version)" "$dir"
 
-if [ ! -e "$conf/update.update" ] && get update.update; then
-	mkdir -p "$conf"
-	{ cat "$work/update.update"; printf 'path    %s/update\n' "$dir"; } > "$conf/update.update"
-	"$dir/update" check "$conf/update.update" >/dev/null
-	printf 'Wrote %s/update.update. Keep every program there current with: update %s\n' "$conf" "$conf"
-fi
 case :$PATH: in *:"$dir":*) ;; *) printf 'Add %s to your PATH.\n' "$dir" ;; esac

@@ -2,7 +2,7 @@
 // signatures, and decides whether a release should be installed now.
 //
 // It is the Go implementation of the format in SPEC.md, held to the same
-// conformance/ cases as the C core. Parsing and deciding do no I/O; Check and
+// conformance/ cases as the C core. Import it as github.com/arocomputer/update/go. Parsing and deciding do no I/O; Check and
 // Download (fetch.go) add the downloading for programs that update themselves.
 //
 //	p, err := update.ParsePolicy(dotUpdate)

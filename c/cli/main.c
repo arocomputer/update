@@ -4,6 +4,7 @@
  * and restarting that the core leaves out.
  *
  *   update [--now] [FILE.update | DIR]   install newer signed releases
+ *   update self                          install a newer update
  *   update check FILE...                 report mistakes in .update files
  *   update keygen [KEYFILE]              make a signing key
  *   update release KEYFILE NAME VERSION FILE...
@@ -27,12 +28,18 @@
 #define UPDATE_VERSION "0.0.0"
 #endif
 
+/* update's own .update file, built in for "update self". The key signs
+ * update's releases; .github/release/verify.sh reads it from here. */
+#define SELF_KEY "Vy/1MiTSq0bulmFoyGqoz5jASjevL4LhLsYeXeu4YVA="
+static const char self_policy[] = "update update\nsource github.com/arocomputer/update\nkey ed25519:" SELF_KEY "\n";
+
 static char text[UPDATE_FILE_MAX], sigtext[UPDATE_FILE_MAX];
 
 static int usage(void)
 {
 	fputs("usage:\n"
 	      "  update [--now] [FILE.update | DIR]  install newer signed releases (default: the .update file here)\n"
+	      "  update self                         install a newer update\n"
 	      "  update check FILE...                check .update files for mistakes\n"
 	      "  update keygen [KEYFILE]             make a signing key (default update.key)\n"
 	      "  update release KEYFILE NAME VERSION [PLATFORM=]FILE...\n"
@@ -114,17 +121,45 @@ static int install(const struct update_policy *p, const struct update_file *f, c
 	return 0;
 }
 
+static int update_policy(struct update_policy *pp, const char *file, int now_flag);
+
 static int update_one(const char *file, int now_flag)
 {
 	struct update_policy p;
+	if (load_policy(file, &p) != 0)
+		return 1;
+	return update_policy(&p, file, now_flag);
+}
+
+/* "update self": the built-in policy, for the binary that is running. */
+static int update_self(const char *argv0)
+{
+	struct update_policy p;
+	char err[512];
+	if (update_parse_policy(self_policy, sizeof self_policy - 1, &p, err, sizeof err) != 0) {
+		fprintf(stderr, "update: built-in policy: %s\n", err);
+		return 1;
+	}
+	if (strchr(argv0, '/'))
+		snprintf(p.path, sizeof p.path, "%s", argv0);
+	else if (find_on_path(argv0, p.path, sizeof p.path) != 0) {
+		fprintf(stderr, "update: can't find %s on PATH\n", argv0);
+		return 1;
+	}
+	return update_policy(&p, "update self", 1);
+}
+
+/* Install p's newest release if it's newer and the schedule allows (or
+ * now_flag says to skip the schedule). label names p in messages. */
+static int update_policy(struct update_policy *pp, const char *file, int now_flag)
+{
+	struct update_policy p = *pp;
 	static struct update_release r;
 	char dir[] = "/tmp/update-XXXXXX", path[UPDATE_LINE_MAX], here[64], err[512], current[64];
 	char relname[UPDATE_NAME_MAX + 16], signame[UPDATE_NAME_MAX + 20];
 	char relpath[2048], sigpath[2048];
 	int status = 1;
 
-	if (load_policy(file, &p) != 0)
-		return 1;
 	if (p.path[0])
 		snprintf(path, sizeof path, "%s", p.path);
 	else if (find_on_path(p.name, path, sizeof path) != 0) {
@@ -392,6 +427,8 @@ int main(int argc, char **argv)
 		usage();
 		return 0;
 	}
+	if (argc == 2 && strcmp(argv[1], "self") == 0)
+		return update_self(argv[0]);
 	if (argc >= 2 && strcmp(argv[1], "check") == 0)
 		return argc > 2 ? do_check(argc - 2, argv + 2) : usage();
 	if (argc >= 2 && strcmp(argv[1], "keygen") == 0)

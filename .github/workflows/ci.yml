@@ -44,6 +44,7 @@ jobs:
       - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
       - run: go test ./...
+        working-directory: go
 
   release-build:
     name: Release archive and installer
@@ -60,7 +61,7 @@ jobs:
       - name: The installer installs the latest release
         run: |
           if gh release view --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            sh install.sh --dir "$RUNNER_TEMP/bin" && "$RUNNER_TEMP/bin/update" --version
+            sh .github/install.sh --dir "$RUNNER_TEMP/bin" && "$RUNNER_TEMP/bin/update" --version
           fi
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,7 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: shellcheck install.sh tests/e2e.sh .github/release/*.sh .github/action/*.sh
+      - run: shellcheck .github/install.sh c/tests/e2e.sh .github/release/*.sh .github/action/*.sh
       - name: actionlint
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"

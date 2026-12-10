@@ -9,7 +9,7 @@ What `update` promises is listed under "Guarantees" in README.md. Anything that 
 of those, such as installing an unsigned, tampered, older or other program's release, is a
 vulnerability.
 
-update's own releases are signed with this key, also in `update.update`:
+update's own releases are signed with this key, built into `update self` (`c/cli/main.c`):
 
 ```
 key ed25519:Vy/1MiTSq0bulmFoyGqoz5jASjevL4LhLsYeXeu4YVA=

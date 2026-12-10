@@ -10,11 +10,11 @@ import (
 	"time"
 )
 
-// TestConformance runs every case in conformance/; see its README.md.
+// TestConformance runs every case in ../conformance; see its README.md.
 func TestConformance(t *testing.T) {
 	for _, kind := range []string{"policy", "release"} {
 		ext := map[string]string{"policy": ".update", "release": ".release"}[kind]
-		files, _ := filepath.Glob(filepath.Join("conformance", kind, "*"+ext))
+		files, _ := filepath.Glob(filepath.Join("..", "conformance", kind, "*"+ext))
 		if len(files) == 0 {
 			t.Fatalf("no %s cases", kind)
 		}
@@ -35,9 +35,9 @@ func TestConformance(t *testing.T) {
 		}
 	}
 
-	p := mustPolicy(t, "conformance/open/mux.update")
-	for _, c := range cases(t, "conformance/open/cases") {
-		base := filepath.Join("conformance/open", c[0])
+	p := mustPolicy(t, "../conformance/open/mux.update")
+	for _, c := range cases(t, "../conformance/open/cases") {
+		base := filepath.Join("../conformance/open", c[0])
 		_, err := p.Open(read(t, base+".release"), read(t, base+".release.sig"))
 		got := "ok"
 		var perr *Error
@@ -56,12 +56,12 @@ func TestConformance(t *testing.T) {
 		}
 	}
 
-	r, err := ParseRelease(read(t, "conformance/decide/mux.release"))
+	r, err := ParseRelease(read(t, "../conformance/decide/mux.release"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range cases(t, "conformance/decide/cases") {
-		p := mustPolicy(t, "conformance/decide/"+c[0]+".update")
+	for _, c := range cases(t, "../conformance/decide/cases") {
+		p := mustPolicy(t, "../conformance/decide/"+c[0]+".update")
 		utc, _ := time.Parse("2006-01-02T15:04:05Z", c[2])
 		local, _ := time.Parse("15:04", c[3])
 		// A zone whose wall clock reads c[3] at that instant.
