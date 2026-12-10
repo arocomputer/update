@@ -116,7 +116,7 @@ cp demo.update conf/demo.update
 watcher=$!
 waitfor() {
 	i=0
-	until bin/demo | grep -q "version $1\$"; do
+	until grep -q "$1 passed its check" watch.log; do
 		i=$((i + 1)); [ $i -lt 100 ] || fail "watch didn't install $1: $(cat watch.log)"
 		sleep 0.1
 	done

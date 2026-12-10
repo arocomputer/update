@@ -379,6 +379,8 @@ static int update_policy(struct update_policy *pp, const char *file, enum mode m
 		goto done;
 	printf("Updated %s to %s.\n", path, r.version);
 	if ((!p.restart[0] || shell("restart", p.restart) == 0) && (!p.check[0] || shell("check", p.check) == 0)) {
+		if (p.check[0])
+			printf("%s %s passed its check.\n", p.name, r.version);
 		if (look)
 			look->installed = 1;
 		status = 0;
