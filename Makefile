@@ -29,7 +29,7 @@ test: $(CLI) $(LIB) $(HEADERS) tests/unit.c tests/conformance.c
 	$(CC) $(WARN) $(SAN) -o build/update-san $(CLI) $(LIB)
 	./build/unit
 	./build/conformance conformance
-	./tests/end-to-end.sh ./build/update-san
+	./tests/e2e.sh ./build/update-san
 
 # Tag and push vVERSION; the Release workflow does the rest.
 release:

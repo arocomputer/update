@@ -1,6 +1,6 @@
 #!/bin/sh
 # End-to-end: publish signed releases to a local directory and let
-# update install, refuse and wait on them. Usage: end-to-end.sh ./update
+# update install, refuse and wait on them. Usage: e2e.sh ./update
 set -eu
 update=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 work=$(mktemp -d)
@@ -15,7 +15,7 @@ case $(uname -m) in
 	*) arch=$(uname -m) ;;
 esac
 
-fail() { echo "end-to-end: $*" >&2; exit 1; }
+fail() { echo "e2e: $*" >&2; exit 1; }
 
 program() { printf '#!/bin/sh\necho "demo version %s"\n' "$1" > stage/demo; chmod 755 stage/demo; }
 
@@ -63,4 +63,4 @@ printf 'schedule wait 2d\n' >> demo.update
 "$update" --now demo.update | grep -q 'Updated' || fail "--now didn't skip the wait"
 bin/demo | grep -q 1.2.0 || fail "bin/demo isn't 1.2.0"
 
-echo "end-to-end: ok"
+echo "e2e: ok"
