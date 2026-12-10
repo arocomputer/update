@@ -65,7 +65,7 @@ update keygen              # writes update.key and prints the "key" line for you
 Store `update.key` as a secret named `UPDATE_KEY`. Then sign each release in GitHub Actions:
 
 ```yaml
-- uses: arocomputer/update@v0.1.0
+- uses: arocomputer/update@v0.2.0
   with:
     key: ${{ secrets.UPDATE_KEY }}
     files: dist/*.tar.gz       # names like app_1.4.2_linux_amd64.tar.gz
