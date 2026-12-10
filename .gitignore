@@ -1,0 +1,5 @@
+/update
+/libupdate.a
+/build/
+/dist/
+*.key

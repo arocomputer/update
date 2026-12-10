@@ -1,0 +1,6 @@
+// release                    expect: ok, signature, invalid or name
+good                          ok
+tampered                      signature
+invalid                       invalid
+other-program                 name
+garbage-signature             signature

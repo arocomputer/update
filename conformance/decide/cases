@@ -1,0 +1,22 @@
+// Every case decides on mux.release (1.4.2, published 2026-12-01T10:00:00Z).
+// installed "-" means not installed. now is UTC; local is the wall clock there.
+// expect: install, current, window, or wait UNTIL.
+//
+// policy   installed  now                    local  expect
+plain       -          2026-12-01T12:00:00Z   12:00  install
+plain       1.4.0      2026-12-01T12:00:00Z   12:00  install
+plain       1.4.2      2026-12-01T12:00:00Z   12:00  current
+plain       v1.4.2     2026-12-01T12:00:00Z   12:00  current
+plain       1.10.0     2026-12-01T12:00:00Z   12:00  current
+plain       1.4        2026-12-01T12:00:00Z   12:00  install
+plain       unknown    2026-12-01T12:00:00Z   12:00  install
+wait        1.4.0      2026-12-02T09:59:59Z   09:59  wait 2026-12-02T10:00:00Z
+wait        1.4.0      2026-12-02T10:00:00Z   10:00  install
+wait        1.4.2      2026-12-01T10:00:00Z   10:00  current
+window      1.4.0      2026-12-01T12:00:00Z   12:00  window
+window      1.4.0      2026-12-01T22:30:00Z   23:30  install
+window      1.4.0      2026-12-02T03:59:00Z   04:59  install
+window      1.4.0      2026-12-02T04:00:00Z   05:00  window
+both        1.4.0      2026-12-01T12:00:00Z   12:00  wait 2026-12-02T10:00:00Z
+both        1.4.0      2026-12-02T12:00:00Z   12:00  window
+both        1.4.0      2026-12-02T23:00:00Z   23:00  install

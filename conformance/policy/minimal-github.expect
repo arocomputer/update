@@ -1,0 +1,7 @@
+name mux
+source https://github.com/fschrhunt/mux/releases/latest/download/
+keys 1
+wait 0
+window -
+restart -
+path -

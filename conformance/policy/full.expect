@@ -1,0 +1,7 @@
+name mux
+source https://example.com/mux/
+keys 1
+wait 86400
+window 23:00-05:00
+restart systemctl restart mux
+path /usr/local/bin/mux

@@ -1,0 +1,8 @@
+// update.update: keeps update itself current.
+// install.sh puts it in ~/.config/update (or /etc/update as root), adding a
+// "path" line; "update ~/.config/update" then updates update with the rest.
+
+update update
+
+source github.com/arocomputer/update
+key    ed25519:Vy/1MiTSq0bulmFoyGqoz5jASjevL4LhLsYeXeu4YVA=

@@ -1,0 +1,40 @@
+name: Sign releases for update
+description: Write and sign NAME.release for your release files, so programs with a .update file can install them.
+author: arocomputer
+branding:
+  icon: refresh-cw
+  color: blue
+
+inputs:
+  key:
+    description: The secret key from "update keygen". Store it as an Actions secret.
+    required: true
+  files:
+    description: >-
+      Release files (space- or newline-separated; globs work). Platforms come from names like
+      app_1.0.0_linux_amd64.tar.gz; otherwise write PLATFORM=FILE.
+    required: true
+  name:
+    description: The program's name, as in its .update file.
+    default: ${{ github.event.repository.name }}
+  version:
+    description: The release's version.
+    default: ${{ github.ref_name }}
+
+outputs:
+  release:
+    description: Path of the written NAME.release (NAME.release.sig is next to it).
+    value: ${{ steps.sign.outputs.release }}
+
+runs:
+  using: composite
+  steps:
+    - id: sign
+      shell: sh
+      env:
+        UPDATE_KEY: ${{ inputs.key }}
+        UPDATE_FILES: ${{ inputs.files }}
+        UPDATE_NAME: ${{ inputs.name }}
+        UPDATE_VERSION: ${{ inputs.version }}
+        ACTION_REF: ${{ github.action_ref }}
+      run: "$GITHUB_ACTION_PATH/.github/action/sign.sh"

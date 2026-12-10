@@ -1,0 +1,7 @@
+name tool.cli
+source /srv/releases/tool/
+keys 2
+wait 90
+window -
+restart -
+path -

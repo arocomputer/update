@@ -1,0 +1,13 @@
+// A complete .update file.
+update mux
+
+source https://example.com/mux   // https:// survives the comment rule
+key    ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=
+
+schedule (
+    wait   24h
+    window 23:00-05:00
+)
+
+restart systemctl restart mux
+path    /usr/local/bin/mux
