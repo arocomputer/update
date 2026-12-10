@@ -54,9 +54,12 @@ static void describe_policy(const struct update_policy *p, char *out, size_t out
 	if (p->window_start >= 0)
 		snprintf(window, sizeof window, "%02d:%02d-%02d:%02d", p->window_start / 60, p->window_start % 60,
 		         p->window_end / 60, p->window_end % 60);
-	snprintf(out, outlen, "name %s\nsource %s\nkeys %d\nwait %lld\nwindow %s\nrestart %s\npath %s\n",
-	         p->name, p->source, p->nkeys, p->wait, window, p->restart[0] ? p->restart : "-",
-	         p->path[0] ? p->path : "-");
+#define OR(s) ((s)[0] ? (s) : "-")
+	snprintf(out, outlen, "name %s\nsource %s\nkeys %d\nwait %lld\nwindow %s\nevery %lld\npin %s\n"
+	         "before %s\nrestart %s\ncheck %s\npath %s\n",
+	         p->name, p->source, p->nkeys, p->wait, window, p->every, OR(p->pin), OR(p->before),
+	         OR(p->restart), OR(p->check), OR(p->path));
+#undef OR
 }
 
 static void describe_release(const struct update_release *r, char *out, size_t outlen)
@@ -174,7 +177,7 @@ static void decide_cases(void)
 		snprintf(file, sizeof file, "%s.update", w[0]);
 		load_policy("decide", file, &p);
 		enum update_action a = update_decide(&p, &r, strcmp(w[1], "-") ? w[1] : NULL, now, local, &after);
-		static const char *names[] = { "install", "current", "wait", "window" };
+		static const char *names[] = { "install", "current", "wait", "window", "pinned" };
 		if (a == UPDATE_WAIT) {
 			char when[32];
 			update_format_time(after, when, sizeof when);

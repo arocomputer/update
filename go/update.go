@@ -23,7 +23,7 @@ import (
 )
 
 // Format is the version of SPEC.md this package implements.
-const Format = 1
+const Format = 2
 
 // Limits shared with the C core.
 const (
@@ -43,8 +43,14 @@ type Policy struct {
 	Keys    []ed25519.PublicKey // any one may sign a release
 	Wait    time.Duration       // how old a release must be first; 0 = no wait
 	Window  *Window             // when installing may happen; nil = any time
+	Every   time.Duration       // how often a long-running updater looks; default 1h
+	Pin     string              // install only versions starting with these parts; "" = any
+	Before  string              // shell command run before installing; failing means "not now"
 	Restart string              // shell command to run after installing; "" = none
-	Path    string              // where the program lives; "" = find it on PATH
+	// HealthCheck is the "check" directive: a shell command run after
+	// restart; failing means roll back. (Policy.Check is the release lookup.)
+	HealthCheck string
+	Path        string // where the program lives; "" = find it on PATH
 }
 
 // Window is a daily span of local wall-clock time, in minutes after
@@ -230,7 +236,7 @@ func digits(s string) bool {
 
 // ParsePolicy parses a .update file.
 func ParsePolicy(text []byte) (*Policy, error) {
-	p := &Policy{}
+	p := &Policy{Every: time.Hour}
 	seen := map[string]bool{}
 	once := func(what string) error {
 		if seen[what] {
@@ -292,17 +298,34 @@ func ParsePolicy(text []byte) (*Policy, error) {
 					return fmt.Errorf("window %q isn't a range like 04:00-05:00", arg)
 				}
 				p.Window = &Window{start, end}
+			case "every":
+				if err := once("schedule every"); err != nil {
+					return err
+				}
+				d, ok := parseDuration(arg)
+				if !ok || d < time.Minute {
+					return fmt.Errorf("every %q isn't a duration of at least 1m", arg)
+				}
+				p.Every = d
 			default:
-				return fmt.Errorf("unknown schedule setting %q (wait or window)", setting)
+				return fmt.Errorf("unknown schedule setting %q (wait, window or every)", setting)
 			}
-		case "restart":
+		case "pin":
+			if err := once(key); err != nil {
+				return err
+			}
+			if !ValidVersion(v) || len(v) > 63 {
+				return fmt.Errorf("pin %q isn't a version like 1 or 1.4", v)
+			}
+			p.Pin = v
+		case "before", "restart", "check":
 			if err := once(key); err != nil {
 				return err
 			}
 			if v == "" {
-				return errors.New("restart needs a value")
+				return fmt.Errorf("%s needs a value", key)
 			}
-			p.Restart = v
+			*map[string]*string{"before": &p.Before, "restart": &p.Restart, "check": &p.HealthCheck}[key] = v
 		case "path":
 			if err := once(key); err != nil {
 				return err
@@ -493,10 +516,11 @@ const (
 	Current                     // the installed version is the same or newer
 	Wait                        // too new for the policy's wait
 	OutsideWindow               // outside the policy's window
+	Pinned                      // newer, but outside the policy's pin
 )
 
 func (a Action) String() string {
-	return [...]string{"install", "current", "wait", "window"}[a]
+	return [...]string{"install", "current", "wait", "window", "pinned"}[a]
 }
 
 // Decide says what to do with r now. installed is the installed version, or
@@ -507,6 +531,9 @@ func (p *Policy) Decide(r *Release, installed string, now time.Time) (Action, ti
 	if ValidVersion(installed) && CompareVersions(r.Version, installed) <= 0 {
 		return Current, time.Time{}
 	}
+	if p.Pin != "" && !pinMatches(p.Pin, r.Version) {
+		return Pinned, time.Time{}
+	}
 	if after := r.Published.Add(p.Wait); now.Before(after) {
 		return Wait, after
 	}
@@ -514,6 +541,25 @@ func (p *Policy) Decide(r *Release, installed string, now time.Time) (Action, ti
 		return OutsideWindow, time.Time{}
 	}
 	return Install, time.Time{}
+}
+
+// pinMatches reports whether version starts with pin's parts: pin "1.4"
+// takes 1.4 and 1.4.x. A missing part counts as 0, as in CompareVersions.
+func pinMatches(pin, version string) bool {
+	want := strings.Split(strings.TrimPrefix(pin, "v"), ".")
+	got := strings.Split(strings.TrimPrefix(version, "v"), ".")
+	for i, w := range want {
+		g := "0"
+		if i < len(got) {
+			g = got[i]
+		}
+		m, _ := strconv.Atoi(w)
+		n, _ := strconv.Atoi(g)
+		if m != n {
+			return false
+		}
+	}
+	return true
 }
 
 // ValidVersion reports whether v is dotted numbers ("1.4.2"), optionally

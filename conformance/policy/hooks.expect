@@ -1,0 +1,11 @@
+name mux
+source https://github.com/fschrhunt/mux/releases/latest/download/
+keys 1
+wait 0
+window -
+every 900
+pin 1.4
+before test ! -e /run/mux/busy
+restart systemctl restart mux
+check curl -fsS --retry 5 --retry-connrefused http://localhost:8080/health
+path -

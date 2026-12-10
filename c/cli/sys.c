@@ -145,6 +145,21 @@ int fetch(const char *source, const char *name, const char *dest)
 	return run(argv, NULL, 0) == 0 ? 0 : -1;
 }
 
+int make_dirs(const char *dir, int mode)
+{
+	char buf[4096];
+	if ((size_t)snprintf(buf, sizeof buf, "%s", dir) >= sizeof buf)
+		return -1;
+	for (char *s = buf + 1; *s; s++)
+		if (*s == '/') {
+			*s = '\0';
+			if (mkdir(buf, (mode_t)mode) != 0 && errno != EEXIST)
+				return -1;
+			*s = '/';
+		}
+	return mkdir(buf, (mode_t)mode) != 0 && errno != EEXIST ? -1 : 0;
+}
+
 static int remove_one(const char *path, const struct stat *st, int flag, struct FTW *ftw)
 {
 	(void)st, (void)flag, (void)ftw;

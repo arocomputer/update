@@ -3,5 +3,9 @@ source https://github.com/fschrhunt/mux/releases/latest/download/
 keys 1
 wait 0
 window -
+every 3600
+pin -
+before -
 restart -
+check -
 path -

@@ -161,7 +161,7 @@ static int parse_clock(const char *s)
 
 struct policy_ctx {
 	struct update_policy *p;
-	int seen_update, seen_source, seen_wait, seen_window, seen_restart, seen_path;
+	int seen_update, seen_source, seen_wait, seen_window, seen_every, seen_pin, seen_before, seen_restart, seen_check, seen_path;
 };
 
 static int once(int *seen, const char *what, char *err, size_t errlen)
@@ -192,7 +192,14 @@ static int policy_schedule(struct policy_ctx *c, char *value, char *err, size_t 
 			return fail(err, errlen, "window \"%s\" isn't a range like 04:00-05:00", arg);
 		return 0;
 	}
-	return fail(err, errlen, "unknown schedule setting \"%s\" (wait or window)", key);
+	if (strcmp(key, "every") == 0) {
+		if (once(&c->seen_every, "schedule every", err, errlen))
+			return -1;
+		if ((c->p->every = parse_duration(arg)) < 60)
+			return fail(err, errlen, "every \"%s\" isn't a duration of at least 1m", arg);
+		return 0;
+	}
+	return fail(err, errlen, "unknown schedule setting \"%s\" (wait, window or every)", key);
 }
 
 static int policy_directive(void *ctx, const char *key, const char *value, char *err, size_t errlen)
@@ -254,9 +261,23 @@ static int policy_directive(void *ctx, const char *key, const char *value, char 
 	}
 	if (strcmp(key, "schedule") == 0)
 		return policy_schedule(c, v, err, errlen);
+	if (strcmp(key, "pin") == 0) {
+		if (once(&c->seen_pin, "pin", err, errlen))
+			return -1;
+		if (!update_version_valid(v) || strlen(v) >= sizeof p->pin)
+			return fail(err, errlen, "pin \"%s\" isn't a version like 1 or 1.4", v);
+		strcpy(p->pin, v);
+		return 0;
+	}
+	if (strcmp(key, "before") == 0)
+		return once(&c->seen_before, "before", err, errlen) ? -1 :
+		       copy(p->before, sizeof p->before, v, "before", err, errlen);
 	if (strcmp(key, "restart") == 0)
 		return once(&c->seen_restart, "restart", err, errlen) ? -1 :
 		       copy(p->restart, sizeof p->restart, v, "restart", err, errlen);
+	if (strcmp(key, "check") == 0)
+		return once(&c->seen_check, "check", err, errlen) ? -1 :
+		       copy(p->check, sizeof p->check, v, "check", err, errlen);
 	if (strcmp(key, "path") == 0) {
 		if (once(&c->seen_path, "path", err, errlen))
 			return -1;
@@ -272,6 +293,7 @@ int update_parse_policy(const char *text, size_t len, struct update_policy *p, c
 	struct policy_ctx c = { .p = p };
 	memset(p, 0, sizeof *p);
 	p->window_start = p->window_end = -1;
+	p->every = 3600;
 	if (walk(text, len, policy_directive, &c, err, errlen) != 0)
 		return -1;
 	if (!c.seen_update)
@@ -540,11 +562,30 @@ enum update_open_result update_open(const struct update_policy *p, const char *t
 	return UPDATE_OK;
 }
 
+/* Whether version starts with pin's parts: pin "1.4" takes 1.4 and 1.4.x
+ * (a missing part counts as 0, as in update_version_compare). */
+static int pin_matches(const char *pin, const char *version)
+{
+	if (*pin == 'v')
+		pin++;
+	if (*version == 'v')
+		version++;
+	for (;;) {
+		long want = 0, got = 0;
+		if (version_part(&pin, &want) != 1)
+			return 1;
+		if (version_part(&version, &got) < 0 || got != want)
+			return 0;
+	}
+}
+
 enum update_action update_decide(const struct update_policy *p, const struct update_release *r,
                                  const char *installed, long long now, int local_minute, long long *after)
 {
 	if (installed && update_version_valid(installed) && update_version_compare(r->version, installed) <= 0)
 		return UPDATE_CURRENT;
+	if (p->pin[0] && !pin_matches(p->pin, r->version))
+		return UPDATE_PINNED;
 	if (now < r->published + p->wait) {
 		if (after)
 			*after = r->published + p->wait;

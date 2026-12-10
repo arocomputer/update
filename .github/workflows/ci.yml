@@ -30,6 +30,22 @@ jobs:
       # Unit, conformance and end-to-end tests under AddressSanitizer and UBSan.
       - run: make test
 
+  service:
+    name: Service on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make
+      # Installs, checks and removes the real systemd unit or launchd job.
+      - run: sudo c/tests/service.sh ./update
+
   go:
     name: Go
     runs-on: ubuntu-latest
@@ -74,7 +90,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: shellcheck .github/install.sh c/tests/e2e.sh .github/release/*.sh .github/action/*.sh
+      - run: shellcheck .github/install.sh c/tests/*.sh .github/release/*.sh .github/action/*.sh
       - name: actionlint
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
