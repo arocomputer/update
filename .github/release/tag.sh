@@ -17,4 +17,4 @@ if command -v gh >/dev/null 2>&1; then
 fi
 git tag -a "$tag" -m "$tag"
 git push origin "$tag"
-echo "Pushed $tag. Watch it: gh run watch \$(gh run list --workflow release.yml -L 1 --json databaseId -q '.[0].databaseId')"
+echo "Pushed $tag. The Release workflow takes it from here: https://github.com/arocomputer/update/actions/workflows/release.yml"
