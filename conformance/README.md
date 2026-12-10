@@ -21,7 +21,11 @@ source https://example.com/mux/           version 1.4.2
 keys 1                                    published 1796119200      (Unix seconds)
 wait 86400            (seconds)           file PLATFORM NAME SHA256-HEX   (one per file, in order)
 window 23:00-05:00    (or -)
+every 3600            (seconds)
+pin 1.4               (or -)
+before COMMAND        (or -)
 restart COMMAND       (or -)
+check COMMAND         (or -)
 path /usr/local/bin/mux   (or -)
 ```
 
@@ -39,5 +43,5 @@ The cases are signed with a **test key that must never be trusted for anything**
 
 Each line of `cases` gives a policy (`POLICY.update`), the installed version, the time
 in UTC, the local wall-clock time then, and the expected action for `mux.release`:
-`install`, `current`, `window`, or `wait UNTIL` with the time the wait ends.
+`install`, `current`, `window`, `pinned`, or `wait UNTIL` with the time the wait ends.
 An installed version that isn't a version (`unknown`) counts as not installed.

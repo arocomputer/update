@@ -2,6 +2,22 @@
 
 Each release's notes live under its tag. "make release" refuses a version without them.
 
+## v0.3.0
+
+- `update watch [DIR]` keeps programs current as one long-running process, no timer:
+  it looks every hour (`schedule every`), exactly when a wait ends or a window opens,
+  when a `.update` file changes, and on SIGHUP. A released `update` keeps itself current.
+- `update service [install|uninstall]` runs `update watch` at boot with systemd or launchd,
+  for the machine (`/etc/update`) or one user (`~/.config/update`).
+- Format version 2: `before` (fail it to put an update off), `check` (fail it to roll
+  back), `pin` (stay on a version line) and `schedule every`.
+- A failed `restart` or `check` puts the previous binary back; `update rollback` does it by
+  hand. The previous binary is kept as `PATH.previous`.
+- `update status` says what would happen without doing it.
+- Commands get `UPDATE_NAME`, `UPDATE_PATH`, `UPDATE_VERSION` and `UPDATE_PREVIOUS`.
+- As root, `update` refuses `.update` files that anyone but root can write.
+- Go: `Policy` gains `Every`, `Pin`, `Before` and `HealthCheck`; `Decide` can return `Pinned`.
+
 ## v0.2.0
 
 - `update self` updates update. Its `.update` file is built in, so the installer installs

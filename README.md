@@ -1,7 +1,8 @@
 # update
 
 Give your program a `<program>.update` file, and `update` keeps it current: it finds the
-newest **signed** release, waits until your schedule allows, installs it and restarts it.
+newest **signed** release, waits until your schedule allows, installs it, restarts it,
+checks it's healthy, and puts the old version back if it isn't.
 
 ```
 update mux
@@ -15,10 +16,12 @@ schedule (
 )
 
 restart systemctl restart mux
+check   curl -fsS --retry 10 --retry-connrefused http://localhost:8080/health
 ```
 
 That file is the whole setup. It says where releases come from, who signs them, how long a
-release must be out before it's trusted, when a restart is welcome, and how to restart.
+release must be out before it's trusted, when a restart is welcome, how to restart, and how
+to tell the new version works.
 [SPEC.md](SPEC.md) defines the format.
 
 ## Install
@@ -30,18 +33,72 @@ curl -fsSL https://github.com/arocomputer/update/releases/latest/download/instal
 This installs one static binary (Linux and macOS, amd64 and arm64) and nothing else.
 `update self` updates it later.
 
-## Use
+## Run it as a service
 
 ```sh
-update mux.update          # install a newer release, if the schedule allows
-update /etc/update         # every .update file in a directory
-update --now mux.update    # ignore the schedule
-update self                # update update
-update check mux.update    # report mistakes, with line numbers
+sudo update service install     # starts "update watch /etc/update" at boot
+sudo cp mux.update /etc/update/ # that's it: mux is looked after from now on
 ```
 
-Run it from cron or a systemd timer. When the schedule says not yet, it says when and
-exits 0; the next run installs it.
+`update watch` is one small long-running process, not a timer. It looks at every
+`.update` file in the directory once an hour (`schedule every` changes that), at the exact
+moment a release's wait ends or its window opens, and right away when a file is added or
+edited. A released `update` keeps itself current too.
+
+`update service install` writes a systemd unit on Linux or a launchd job on macOS, for the
+whole machine as root (`/etc/update`) or for you otherwise (`~/.config/update`).
+`update service` prints the file without installing it, and `update service uninstall`
+removes it. On anything else, start `update watch DIR` with your init system.
+
+## Use it by hand
+
+```sh
+update mux.update            # install a newer release, if the schedule allows
+update /etc/update           # every .update file in a directory
+update --now mux.update      # ignore the schedule
+update status /etc/update    # what would happen, without doing it
+update rollback mux.update   # put back the version before the last update
+update self                  # update update
+update check mux.update      # report mistakes, with line numbers
+```
+
+## Make it yours
+
+Everything `update` does is in plain files you can read and edit, and every step can run
+your own command:
+
+```
+update mux
+source github.com/fschrhunt/mux
+key    ed25519:Rk9PYmFyQmF6UXV4UXV1eENvcmdlR3JhdWx0R2FycGx5MDA=
+
+schedule (
+    every  15m            // how often update watch looks (default 1h)
+    wait   24h            // let others find a bad release first
+    window 04:00-05:00    // restarts only at night
+)
+pin 1.4                   // stay on 1.4.x until you change this
+
+before  /usr/local/bin/mux-idle       // exit non-zero to say "not now"
+restart systemctl restart mux
+check   curl -fsS --retry 10 --retry-connrefused http://localhost:8080/health
+path    /usr/local/bin/mux
+```
+
+- **`before`** runs before anything changes. Fail it to put the update off: nobody's
+  watching, the backup finished, the disk has room. `update` tries again later.
+- **`check`** runs after `restart`. If it (or `restart`) fails, `update` puts the old
+  binary back, runs `restart` again, and won't retry that release.
+- Commands run with `sh -c` and get `UPDATE_NAME`, `UPDATE_PATH`, `UPDATE_VERSION` (being
+  installed) and `UPDATE_PREVIOUS` (being replaced) in their environment, so one script
+  can serve every program: post to a chat, snapshot a database, drain a load balancer.
+- The previous binary stays next to the program as `PATH.previous`; `update rollback`
+  swaps it back.
+- `kill -HUP` (`systemctl reload update`) makes `update watch` look at everything now.
+- The service file is yours to edit too: add hardening, change the user, set a proxy.
+
+As root, `update` only runs `.update` files owned and writable by root alone, since
+their commands run as root.
 
 ## Keys: only publishers have one
 
@@ -65,7 +122,7 @@ update keygen              # writes update.key and prints the "key" line for you
 Store `update.key` as a secret named `UPDATE_KEY`. Then sign each release in GitHub Actions:
 
 ```yaml
-- uses: arocomputer/update@v0.2.0
+- uses: arocomputer/update@v0.3.0
   with:
     key: ${{ secrets.UPDATE_KEY }}
     files: dist/*.tar.gz       # names like app_1.4.2_linux_amd64.tar.gz
@@ -113,6 +170,7 @@ Another language: implement [SPEC.md](SPEC.md) and pass every case in
 - Each file's SHA-256 is in the signed release, so a swapped archive is refused.
 - An older release is never installed, even when it's signed.
 - The program is replaced with one atomic rename, never left half-written.
+- A release that fails `restart` or `check` is rolled back and not tried again.
 
 The installer is the exception: it has no `update` yet to check signatures with, so it
 trusts HTTPS and checks the archive against `update.release`. Every update after that is
@@ -123,7 +181,7 @@ verified.
 ```sh
 make                         # ./update and libupdate.a
 make test                    # C unit, conformance and end-to-end tests under ASan and UBSan, then Go
-make release VERSION=0.2.0   # after adding "## v0.2.0" notes to CHANGELOG.md
+make release VERSION=0.3.0   # after adding "## v0.3.0" notes to CHANGELOG.md
 ```
 
 `make release` checks that main is clean, pushed and green, then pushes the tag. The

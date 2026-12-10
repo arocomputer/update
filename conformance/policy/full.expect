@@ -3,5 +3,9 @@ source https://example.com/mux/
 keys 1
 wait 86400
 window 23:00-05:00
+every 3600
+pin -
+before -
 restart systemctl restart mux
+check -
 path /usr/local/bin/mux

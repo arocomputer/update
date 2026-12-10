@@ -23,7 +23,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define UPDATE_FORMAT 1
+#define UPDATE_FORMAT 2
 #define UPDATE_MAX_KEYS 8
 #define UPDATE_MAX_FILES 64
 #define UPDATE_NAME_MAX 64
@@ -38,7 +38,11 @@ struct update_policy {
 	int nkeys;
 	long long wait;                      /* seconds a release must age first; 0 = none */
 	int window_start, window_end;        /* minutes after local midnight; -1 = any time */
+	long long every;                     /* seconds between looks for a long-running host; default 3600 */
+	char pin[64];                        /* install only versions that start with these parts; "" = any */
+	char before[UPDATE_LINE_MAX];        /* shell command run before installing; failing means "not now" */
 	char restart[UPDATE_LINE_MAX];       /* shell command run after installing; "" = none */
+	char check[UPDATE_LINE_MAX];         /* shell command run after restart; failing means roll back */
 	char path[UPDATE_LINE_MAX];          /* where the program lives; "" = search PATH */
 };
 
@@ -84,6 +88,7 @@ enum update_action {
 	UPDATE_CURRENT, /* the installed version is the same or newer */
 	UPDATE_WAIT,    /* too new for the policy's wait; *after says until when */
 	UPDATE_WINDOW,  /* outside the policy's window */
+	UPDATE_PINNED,  /* newer, but outside the policy's pin */
 };
 
 /* What to do with an opened release. installed is the installed version, or

@@ -104,8 +104,9 @@ func describePolicy(p *Policy) string {
 	if p.Window != nil {
 		window = p.Window.String()
 	}
-	return fmt.Sprintf("name %s\nsource %s\nkeys %d\nwait %d\nwindow %s\nrestart %s\npath %s\n",
-		p.Name, p.Source, len(p.Keys), int64(p.Wait/time.Second), window, or(p.Restart), or(p.Path))
+	return fmt.Sprintf("name %s\nsource %s\nkeys %d\nwait %d\nwindow %s\nevery %d\npin %s\nbefore %s\nrestart %s\ncheck %s\npath %s\n",
+		p.Name, p.Source, len(p.Keys), int64(p.Wait/time.Second), window, int64(p.Every/time.Second),
+		or(p.Pin), or(p.Before), or(p.Restart), or(p.HealthCheck), or(p.Path))
 }
 
 func describeRelease(r *Release) string {

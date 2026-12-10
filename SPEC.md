@@ -1,4 +1,4 @@
-# The .update format, version 1
+# The .update format, version 2
 
 A `<program>.update` file says where a program's releases come from, who signs them,
 and when it's fine to install one. A `<program>.release` file, signed by the publisher,
@@ -40,6 +40,7 @@ schedule (
 )
 
 restart systemctl restart mux
+check   curl -fsS --retry 10 --retry-connrefused http://localhost:8080/health
 ```
 
 | Directive | Required | Meaning |
@@ -49,7 +50,11 @@ restart systemctl restart mux
 | `key ed25519:BASE64` | yes, up to 8 | A publisher's public key. A release signed by any listed key is trusted; list two while rotating keys. |
 | `schedule wait DURATION` | no | Don't install a release until it is this old: `90s`, `30m`, `24h`, `2d`, at most ten years. Measured from the release's signed `published` time. |
 | `schedule window HH:MM-HH:MM` | no | Only install during this local-time window. It may wrap past midnight (`23:00-05:00`). |
+| `schedule every DURATION` | no | How often a long-running updater looks for a release; at least `1m`, default `1h`. |
+| `pin VERSION` | no | Only install versions that start with these parts: `pin 1.4` takes `1.4.7`, not `1.5.0`. |
+| `before COMMAND` | no | A shell command run before installing. If it fails, don't install now; try again later. |
 | `restart COMMAND` | no | A shell command run after installing. |
+| `check COMMAND` | no | A shell command run after `restart`. If it fails, roll back. |
 | `path /ABSOLUTE/PATH` | no | Where the program lives. Default: `NAME` found on `PATH`. |
 
 Each directive except `key` may appear once.
@@ -89,10 +94,18 @@ top level. Any other file is the program itself.
 4. Stop unless the release's name matches and its version is **newer** than the installed
    one, which the CLI reads from `PROGRAM --version` (the first dotted number it prints).
    Older signed releases are never installed (no rollbacks).
-5. Wait, without installing, while the release is younger than `schedule wait` or the time
-   is outside `schedule window`. The next run tries again.
-6. Download this platform's file and stop unless its SHA-256 matches.
-7. Replace the program in one atomic rename, then run `restart`.
+5. Stop if the version is outside `pin`.
+6. Wait, without installing, while the release is younger than `schedule wait` or the time
+   is outside `schedule window`. The next look tries again.
+7. Run `before`; if it fails, don't install now.
+8. Download this platform's file and stop unless its SHA-256 matches.
+9. Keep the installed program, replace it in one atomic rename, then run `restart` and
+   `check`. If either fails, put the kept program back, run `restart` again, and don't
+   install that release again.
+
+Commands run with `/bin/sh -c`, with `UPDATE_NAME`, `UPDATE_PATH`, `UPDATE_VERSION` (the
+version being installed) and `UPDATE_PREVIOUS` (the version being replaced, or empty) in
+their environment. During a rollback, `UPDATE_VERSION` is the version being put back.
 
 ## Conformance
 
@@ -101,5 +114,6 @@ implementation of this spec passes all of them.
 
 ## Versioning this format
 
-This is version 1. A later version keeps every version-1 keyword meaning the same thing
-and only adds new ones, so a version-1 reader rejects a newer file rather than misreading it.
+This is version 2. It adds `schedule every`, `pin`, `before` and `check` to version 1, which
+had the rest. A later version keeps every keyword meaning the same thing and only adds new
+ones, so an older reader rejects a newer file rather than misreading it.

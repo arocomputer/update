@@ -27,6 +27,9 @@ int run(char *const argv[], char *out, size_t outlen);
  * into dest. Downloads go through curl, https only. */
 int fetch(const char *source, const char *name, const char *dest);
 
+/* Create dir and any missing parents with mode; 0 if it exists after. */
+int make_dirs(const char *dir, int mode);
+
 /* Remove a directory and everything in it. */
 void remove_tree(const char *dir);
 

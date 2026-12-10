@@ -1,0 +1,11 @@
+// Everything a long-running updater and a careful operator can say.
+update mux
+source github.com/fschrhunt/mux
+key ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=
+
+schedule every 15m
+pin      1.4
+
+before  test ! -e /run/mux/busy   // not while someone is watching
+restart systemctl restart mux
+check   curl -fsS --retry 5 --retry-connrefused http://localhost:8080/health
