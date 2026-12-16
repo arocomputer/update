@@ -27,6 +27,7 @@ before COMMAND        (or -)
 restart COMMAND       (or -)
 check COMMAND         (or -)
 path /usr/local/bin/mux   (or -)
+request /var/lib/mux/update-now   (or -)
 ```
 
 ## `open/`

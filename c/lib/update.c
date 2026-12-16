@@ -161,7 +161,7 @@ static int parse_clock(const char *s)
 
 struct policy_ctx {
 	struct update_policy *p;
-	int seen_update, seen_source, seen_wait, seen_window, seen_every, seen_pin, seen_before, seen_restart, seen_check, seen_path;
+	int seen_update, seen_source, seen_wait, seen_window, seen_every, seen_pin, seen_before, seen_restart, seen_check, seen_path, seen_request;
 };
 
 static int once(int *seen, const char *what, char *err, size_t errlen)
@@ -284,6 +284,13 @@ static int policy_directive(void *ctx, const char *key, const char *value, char 
 		if (v[0] != '/')
 			return fail(err, errlen, "path must be absolute");
 		return copy(p->path, sizeof p->path, v, "path", err, errlen);
+	}
+	if (strcmp(key, "request") == 0) {
+		if (once(&c->seen_request, "request", err, errlen))
+			return -1;
+		if (v[0] != '/')
+			return fail(err, errlen, "request must be absolute");
+		return copy(p->request, sizeof p->request, v, "request", err, errlen);
 	}
 	return fail(err, errlen, "unknown directive \"%s\" (this file may need a newer update)", key);
 }

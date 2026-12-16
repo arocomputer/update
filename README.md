@@ -83,6 +83,7 @@ before  /usr/local/bin/mux-idle       // exit non-zero to say "not now"
 restart systemctl restart mux
 check   curl -fsS --retry 10 --retry-connrefused http://localhost:8080/health
 path    /usr/local/bin/mux
+request /var/lib/mux/update-now       // mux writes this to ask for its update now
 ```
 
 - **`before`** runs before anything changes. Fail it to put the update off: nobody's
@@ -92,6 +93,12 @@ path    /usr/local/bin/mux
 - Commands run with `sh -c` and get `UPDATE_NAME`, `UPDATE_PATH`, `UPDATE_VERSION` (being
   installed) and `UPDATE_PREVIOUS` (being replaced) in their environment, so one script
   can serve every program: post to a chat, snapshot a database, drain a load balancer.
+- **`request`** lets the program ask for its own update, say from an "Update now" button,
+  without any privilege: it writes the file (one only its own user can write), and
+  `update watch` looks within a minute, skipping the schedule as `--now` does. The
+  signature, `pin`, `before` and `check` still decide, and the file is never read, so the
+  most a program can do is bring forward an install you already allow. If `before` says
+  not now, `update` tries again every five minutes until it doesn't.
 - The previous binary stays next to the program as `PATH.previous`; `update rollback`
   swaps it back.
 - `kill -HUP` (`systemctl reload update`) makes `update watch` look at everything now.

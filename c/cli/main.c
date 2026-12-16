@@ -54,6 +54,7 @@ enum mode { INSTALL, NOW, STATUS };
 struct look {
 	long long next;   /* when to look again (Unix seconds); 0 = after the policy's every */
 	int installed;    /* a new version went in and passed restart and check */
+	int deferred;     /* before said "not now" */
 	char refused[64]; /* a version that failed restart or check; skipped until a newer one */
 };
 
@@ -359,6 +360,8 @@ static int update_policy(struct update_policy *pp, const char *file, enum mode m
 		int code = shell("before", p.before);
 		if (code != 0) {
 			printf("%s %s: before exited %d, so not now; trying again later.\n", p.name, r.version, code);
+			if (look)
+				look->deferred = 1;
 			status = 0;
 			goto done;
 		}
@@ -492,13 +495,19 @@ static long long jitter(long long span)
 /* "update watch": look after every .update file in dir until SIGTERM. Each
  * program is looked at every "schedule every" (1h by default), at the exact
  * moment its wait ends or its window opens, and right away when its file
- * changes or update gets SIGHUP. Files may come and go while it runs. A
- * released update also keeps itself current, then restarts in place. */
+ * changes or update gets SIGHUP. When a program writes its "request" file,
+ * it's looked at within a minute ignoring the schedule, as --now does; if
+ * before puts that off, the request stands and it looks again five minutes
+ * later. Files may come and go while it runs. A released update also keeps
+ * itself current, then restarts in place. */
 static int do_watch(const char *dir, char **argv)
 {
 	struct entry {
 		char file[1024];
 		long long due, mtime;
+		char request[UPDATE_LINE_MAX]; /* the policy's request file, from its last load */
+		long long asked;               /* the request acted on last (its mtime), or when first seen */
+		int now;                       /* a request stands: the next look ignores the schedule */
 		struct look look;
 	};
 	static struct entry e[UPDATE_MAX_FILES], old[UPDATE_MAX_FILES];
@@ -540,9 +549,15 @@ static int do_watch(const char *dir, char **argv)
 			else {
 				memset(&e[i], 0, sizeof e[i]);
 				memcpy(e[i].file, found[i], sizeof e[i].file);
+				e[i].asked = (long long)time(NULL);
 			}
 			if (stat(e[i].file, &st) == 0 && (long long)st.st_mtime != e[i].mtime)
 				e[i].due = 0, e[i].mtime = (long long)st.st_mtime;
+			if (e[i].request[0] && stat(e[i].request, &st) == 0 && (long long)st.st_mtime > e[i].asked) {
+				printf("update: %s asks for its update now\n", e[i].request);
+				e[i].asked = (long long)st.st_mtime;
+				e[i].due = 0, e[i].now = 1;
+			}
 		}
 		if (got_hup) {
 			got_hup = 0;
@@ -561,10 +576,17 @@ static int do_watch(const char *dir, char **argv)
 				e[i].due = now + 3600;
 				goto planned;
 			}
+			memcpy(e[i].request, p.request, sizeof e[i].request);
 			e[i].look.next = 0;
-			update_policy(&p, e[i].file, INSTALL, &e[i].look);
+			e[i].look.deferred = 0;
+			update_policy(&p, e[i].file, e[i].now ? NOW : INSTALL, &e[i].look);
 			now = (long long)time(NULL);
-			e[i].due = e[i].look.next > now ? e[i].look.next : now + p.every + jitter(p.every / 10);
+			if (e[i].now && e[i].look.deferred) {
+				e[i].due = now + 300;
+			} else {
+				e[i].now = 0;
+				e[i].due = e[i].look.next > now ? e[i].look.next : now + p.every + jitter(p.every / 10);
+			}
 		planned:
 			if (e[i].due < wake)
 				wake = e[i].due;

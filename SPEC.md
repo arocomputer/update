@@ -1,4 +1,4 @@
-# The .update format, version 2
+# The .update format, version 3
 
 A `<program>.update` file says where a program's releases come from, who signs them,
 and when it's fine to install one. A `<program>.release` file, signed by the publisher,
@@ -56,6 +56,7 @@ check   curl -fsS --retry 10 --retry-connrefused http://localhost:8080/health
 | `restart COMMAND` | no | A shell command run after installing. |
 | `check COMMAND` | no | A shell command run after `restart`. If it fails, roll back. |
 | `path /ABSOLUTE/PATH` | no | Where the program lives. Default: `NAME` found on `PATH`. |
+| `request /ABSOLUTE/PATH` | no | A file the program may write to ask for its update now (see below). Usually one only the program's own user can write. |
 
 Each directive except `key` may appear once.
 
@@ -103,6 +104,15 @@ top level. Any other file is the program itself.
    `check`. If either fails, put the kept program back, run `restart` again, and don't
    install that release again.
 
+A long-running updater watches `request`, at least once a minute. When the file's
+modification time is newer than the last request it acted on (or than its own start, at
+first), it looks at the program right away, and for that look ignores `schedule wait` and
+`schedule window`, as `update --now` does. Everything else holds: the signature, `pin`,
+`before`, `check` and rollback, and a version that failed its restart or check is not
+tried again. If `before` puts the update off, the request stands and the updater looks
+again five minutes later; any other outcome ends it. The file is never read, so writing it
+can only bring forward an install the policy already allows.
+
 Commands run with `/bin/sh -c`, with `UPDATE_NAME`, `UPDATE_PATH`, `UPDATE_VERSION` (the
 version being installed) and `UPDATE_PREVIOUS` (the version being replaced, or empty) in
 their environment. During a rollback, `UPDATE_VERSION` is the version being put back.
@@ -114,6 +124,6 @@ implementation of this spec passes all of them.
 
 ## Versioning this format
 
-This is version 2. It adds `schedule every`, `pin`, `before` and `check` to version 1, which
-had the rest. A later version keeps every keyword meaning the same thing and only adds new
+This is version 3. It adds `request` to version 2, which added `schedule every`, `pin`,
+`before` and `check` to version 1, which had the rest. A later version keeps every keyword meaning the same thing and only adds new
 ones, so an older reader rejects a newer file rather than misreading it.

@@ -9,3 +9,4 @@ before -
 restart systemctl restart mux
 check -
 path /usr/local/bin/mux
+request -
