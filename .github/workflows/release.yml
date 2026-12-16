@@ -1,12 +1,28 @@
 name: Release
 
-# Pushing a tag vX.Y.Z releases update ("make release VERSION=X.Y.Z" pushes it):
-# static archives for Linux and macOS, NAME.release signed with the key in the
-# "release" environment, a real install of that signed release, and a GitHub
-# release with notes from CHANGELOG.md.
+# "make release VERSION=X.Y.Z" dispatches this with reviewed notes. The tag job adds them to
+# CHANGELOG.md in a release commit on top of the checked main commit, tags that commit with
+# RELEASE_TOKEN (a tag pushed with Actions' own token wouldn't start a run) and opens a pull
+# request bringing the notes to main. The tag push then builds static archives for Linux and
+# macOS, signs NAME.release with the key in the "release" environment, installs that signed
+# release for real, and publishes a GitHub release with the notes.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable version, such as v1.2.3
+        required: true
+        type: string
+      commit:
+        description: Full SHA of the main commit to release
+        required: true
+        type: string
+      notes:
+        description: Release notes, as Markdown
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -16,14 +32,62 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check:
+  tag:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    # RELEASE_TOKEN lives in the release environment, which only main and v* tags may use.
+    environment: release
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Commit the notes, tag them and propose them for main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -eu
+          [ -n "$RELEASE_TOKEN" ] || { echo 'Set RELEASE_TOKEN in the release environment: gh secret set RELEASE_TOKEN --env release' >&2; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo 'Dispatch releases from main.' >&2; exit 1; }
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "$TAG isn't vX.Y.Z" >&2; exit 1; }
+          [ "$COMMIT" = "$(git rev-parse HEAD)" ] || { echo 'main changed after the release was requested; retry.' >&2; exit 1; }
+          ci=$(gh run list --workflow ci.yml --branch main --event push --commit "$COMMIT" --json conclusion -q '.[0].conclusion')
+          [ "$ci" = success ] || { echo "CI on $COMMIT is '${ci:-not run}'." >&2; exit 1; }
+          git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && { echo "$TAG already exists." >&2; exit 1; }
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo 'The release notes are empty.' >&2; exit 1; }
+          .github/release/changelog.sh "$TAG" "$RUNNER_TEMP/notes.md"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm "release: $TAG" -- CHANGELOG.md
+          git tag -a "$TAG" -m "$TAG"
+          GH_TOKEN="$RELEASE_TOKEN" git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push origin "refs/tags/$TAG" "HEAD:refs/heads/release/$TAG"
+          GH_TOKEN="$RELEASE_TOKEN" gh pr create --base main --head "release/$TAG" --title "release: $TAG" \
+            --body "Adds the $TAG notes to CHANGELOG.md. The $TAG tag already points at this commit; merge once the release is out."
+
+  check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - run: .github/release/check.sh "$GITHUB_REF_NAME"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/release/check.sh "$GITHUB_REF_NAME"
 
   build:
     needs: check
