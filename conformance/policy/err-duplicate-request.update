@@ -1,0 +1,5 @@
+update mux
+source https://example.com/mux/
+key ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=
+request /var/lib/mux/update-now
+request /var/lib/mux/other

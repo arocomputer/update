@@ -56,9 +56,9 @@ static void describe_policy(const struct update_policy *p, char *out, size_t out
 		         p->window_end / 60, p->window_end % 60);
 #define OR(s) ((s)[0] ? (s) : "-")
 	snprintf(out, outlen, "name %s\nsource %s\nkeys %d\nwait %lld\nwindow %s\nevery %lld\npin %s\n"
-	         "before %s\nrestart %s\ncheck %s\npath %s\n",
+	         "before %s\nrestart %s\ncheck %s\npath %s\nrequest %s\n",
 	         p->name, p->source, p->nkeys, p->wait, window, p->every, OR(p->pin), OR(p->before),
-	         OR(p->restart), OR(p->check), OR(p->path));
+	         OR(p->restart), OR(p->check), OR(p->path), OR(p->request));
 #undef OR
 }
 

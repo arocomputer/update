@@ -9,3 +9,4 @@ before test ! -e /run/mux/busy
 restart systemctl restart mux
 check curl -fsS --retry 5 --retry-connrefused http://localhost:8080/health
 path -
+request -

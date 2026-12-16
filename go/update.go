@@ -23,7 +23,7 @@ import (
 )
 
 // Format is the version of SPEC.md this package implements.
-const Format = 2
+const Format = 3
 
 // Limits shared with the C core.
 const (
@@ -51,6 +51,9 @@ type Policy struct {
 	// restart; failing means roll back. (Policy.Check is the release lookup.)
 	HealthCheck string
 	Path        string // where the program lives; "" = find it on PATH
+	// Request is a file the program writes to ask for its update now: a
+	// long-running updater looks right away, ignoring the schedule; "" = none.
+	Request string
 }
 
 // Window is a daily span of local wall-clock time, in minutes after
@@ -334,6 +337,14 @@ func ParsePolicy(text []byte) (*Policy, error) {
 				return errors.New("path must be absolute")
 			}
 			p.Path = v
+		case "request":
+			if err := once(key); err != nil {
+				return err
+			}
+			if !strings.HasPrefix(v, "/") {
+				return errors.New("request must be absolute")
+			}
+			p.Request = v
 		default:
 			return fmt.Errorf("unknown directive %q (this file may need a newer update)", key)
 		}

@@ -2,6 +2,15 @@
 
 Each release's notes live under its tag. "make release" refuses a version without them.
 
+## v0.4.0
+
+- Format version 3: `request /ABSOLUTE/PATH` lets a program ask for its own update now, say
+  from an "Update now" button, without a privilege of its own. When it writes the file,
+  `update watch` looks within a minute, skipping `schedule wait` and `schedule window` as
+  `--now` does; the signature, `pin`, `before`, `check` and rollback still decide. If `before`
+  puts it off, watch tries again every five minutes. The file is never read. Older updaters
+  reject a file that uses it.
+
 ## v0.3.0
 
 - `update watch [DIR]` keeps programs current as one long-running process, no timer:

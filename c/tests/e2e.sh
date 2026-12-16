@@ -144,4 +144,32 @@ kill "$watcher"
 wait "$watcher" || fail "watch didn't stop cleanly on SIGTERM"
 watcher=
 
+# request: writing the file has watch look ignoring the schedule; without it, the wait
+# holds. (watch notices the file within a minute; SIGHUP just wakes it sooner here.)
+rm -f broken
+policy "schedule wait 2d" "request $work/ask"
+cp demo.update conf/demo.update
+publish 1.7.0
+: > watch.log
+"$update" watch conf > watch.log 2>&1 &
+watcher=$!
+i=0
+until grep -q '1.7.0 is newer than the schedule' watch.log; do
+	i=$((i + 1)); [ $i -lt 100 ] || fail "watch didn't hold 1.7.0 for its wait: $(cat watch.log)"
+	sleep 0.1
+done
+sleep 1
+touch ask
+kill -HUP "$watcher"
+i=0
+until grep -q 'Updated .* to 1.7.0' watch.log; do
+	i=$((i + 1)); [ $i -lt 100 ] || fail "a request didn't skip the wait: $(cat watch.log)"
+	sleep 0.1
+done
+grep -q "$work/ask asks for its update now" watch.log || fail "watch didn't say who asked: $(cat watch.log)"
+installed 1.7.0 "a request didn't skip the wait"
+kill "$watcher"
+wait "$watcher" || fail "watch didn't stop cleanly on SIGTERM"
+watcher=
+
 echo "e2e: ok"

@@ -23,7 +23,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define UPDATE_FORMAT 2
+#define UPDATE_FORMAT 3
 #define UPDATE_MAX_KEYS 8
 #define UPDATE_MAX_FILES 64
 #define UPDATE_NAME_MAX 64
@@ -44,6 +44,7 @@ struct update_policy {
 	char restart[UPDATE_LINE_MAX];       /* shell command run after installing; "" = none */
 	char check[UPDATE_LINE_MAX];         /* shell command run after restart; failing means roll back */
 	char path[UPDATE_LINE_MAX];          /* where the program lives; "" = search PATH */
+	char request[UPDATE_LINE_MAX];       /* a file the program writes to ask for its update now; "" = none */
 };
 
 /* One downloadable file in a release, for one platform ("linux/amd64"). */
