@@ -188,12 +188,17 @@ verified.
 ```sh
 make                         # ./update and libupdate.a
 make test                    # C unit, conformance and end-to-end tests under ASan and UBSan, then Go
-make release VERSION=0.3.0   # after adding "## v0.3.0" notes to CHANGELOG.md
+make release VERSION=0.5.0   # write the notes, then release
 ```
 
-`make release` checks that main is clean, pushed and green, then pushes the tag. The
-Release workflow builds static archives, signs them, installs the signed release with
-`update` itself to prove it, and publishes.
+`make release` checks that main is clean, pushed and green, runs `make test`, and opens the
+notes in your editor, drafted from the pull requests since the last release. The Release
+workflow adds them to `CHANGELOG.md` in a release commit, tags it, and opens a pull request
+bringing the notes to main; merge it once the release is out. Then it builds static archives,
+signs them, installs the signed release with `update` itself to prove it, and publishes. The
+tag is pushed with `RELEASE_TOKEN`, a fine-grained token for this repository with Contents and
+Pull requests read and write, kept in the `release` environment (`gh secret set RELEASE_TOKEN
+--env release`).
 
 Layout: `c/` the C core (`lib/`), the command (`cli/`), its tests and ed25519 from
 [Monocypher](https://monocypher.org) 4.0.2 (`vendor/`, BSD-2-Clause or CC0); `go/` the Go

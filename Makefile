@@ -32,9 +32,9 @@ test: $(CLI) $(LIB) $(HEADERS) c/tests/unit.c c/tests/conformance.c
 	./c/tests/e2e.sh ./build/update-san
 	if command -v go >/dev/null; then cd go && go test ./...; else echo "go isn't installed; skipped the Go tests"; fi
 
-# Tag and push vVERSION; the Release workflow does the rest.
+# Write vVERSION's notes, then dispatch the Release workflow, which tags and publishes it.
 release:
-	.github/release/tag.sh $(VERSION_TAG)
+	.github/release/release.sh $(VERSION_TAG)
 
 install: update
 	install -d $(DESTDIR)$(PREFIX)/bin

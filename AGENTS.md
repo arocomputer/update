@@ -6,4 +6,5 @@
 - Unknown directives are errors in every implementation. Never make a reader lenient.
 - Run `make test` (C under sanitizers, then Go) before pushing.
 - Don't hand-edit `c/vendor/`.
-- Releases: add a `## vX.Y.Z` section to `CHANGELOG.md`, then `make release VERSION=X.Y.Z`.
+- Releases: `make release VERSION=X.Y.Z` asks for the notes; the Release workflow writes them
+  to `CHANGELOG.md`. Never edit `CHANGELOG.md` by hand.

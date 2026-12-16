@@ -1,6 +1,7 @@
 # Changelog
 
-Each release's notes live under its tag. "make release" refuses a version without them.
+Written by each release from the notes "make release" asks for, newest first; never edited
+by hand.
 
 ## v0.4.0
 
