@@ -12,5 +12,5 @@ vulnerability.
 update's own releases are signed with this key, built into `update self` (`c/cli/main.c`):
 
 ```
-key ed25519:Vy/1MiTSq0bulmFoyGqoz5jASjevL4LhLsYeXeu4YVA=
+key ed25519:TauNTawFzQTbXYeSxDsSYt1AOx5L2srLIclpTSMfOZ0=
 ```
