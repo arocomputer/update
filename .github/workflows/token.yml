@@ -1,6 +1,6 @@
-name: Release token
+name: Bot token
 
-# Checks RELEASE_TOKEN without changing anything (.github/release/token.sh). Run it with
+# Checks BOT_TOKEN without changing anything (.github/release/token.sh). Run it with
 # make token after setting or renewing the token.
 on:
   workflow_dispatch:
@@ -12,11 +12,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: Release
+    environment: Automations
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
         run: .github/release/token.sh

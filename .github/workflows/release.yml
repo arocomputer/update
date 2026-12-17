@@ -1,10 +1,10 @@
 name: Release
 
 # "make release VERSION=X.Y.Z" dispatches this with reviewed notes. The tag job adds them to
-# CHANGELOG.md in a release commit on top of the checked main commit, tags that commit with
-# RELEASE_TOKEN (a tag pushed with Actions' own token wouldn't start a run) and opens a pull
+# CHANGELOG.md in a release commit on top of the checked main commit, tags that commit as
+# thearobot with BOT_TOKEN (a tag pushed with Actions' own token wouldn't start a run) and opens a pull
 # request bringing the notes to main. The tag push then builds static archives for Linux and
-# macOS, signs NAME.release with the key in the "release" environment, installs that signed
+# macOS, signs NAME.release with the key in the Release environment, installs that signed
 # release for real, and publishes a GitHub release with the notes.
 on:
   push:
@@ -35,8 +35,8 @@ jobs:
   tag:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # RELEASE_TOKEN lives in the Release environment, which only main and v* tags may use.
-    environment: Release
+    # BOT_TOKEN, thearobot's token, lives in the Automations environment, which only main may use.
+    environment: Automations
     permissions:
       actions: read
       contents: read
@@ -49,7 +49,7 @@ jobs:
       - name: Commit the notes, tag them and propose them for main
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           TAG: ${{ inputs.tag }}
           COMMIT: ${{ inputs.commit }}
           NOTES: ${{ inputs.notes }}
@@ -69,9 +69,9 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -qm "release: $TAG" -- CHANGELOG.md
           git tag -a "$TAG" -m "$TAG"
-          GH_TOKEN="$RELEASE_TOKEN" git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+          GH_TOKEN="$BOT_TOKEN" git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
             push origin "refs/tags/$TAG" "HEAD:refs/heads/release/$TAG"
-          GH_TOKEN="$RELEASE_TOKEN" gh pr create --base main --head "release/$TAG" --title "release: $TAG" \
+          GH_TOKEN="$BOT_TOKEN" gh pr create --base main --head "release/$TAG" --title "release: $TAG" \
             --body "Adds the $TAG notes to CHANGELOG.md. The $TAG tag already points at this commit; merge once the release is out."
 
   check:

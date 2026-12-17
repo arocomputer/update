@@ -196,9 +196,11 @@ notes in your editor, drafted from the pull requests since the last release. The
 workflow adds them to `CHANGELOG.md` in a release commit, tags it, and opens a pull request
 bringing the notes to main; merge it once the release is out. Then it builds static archives,
 signs them, installs the signed release with `update` itself to prove it, and publishes. The
-tag is pushed with `RELEASE_TOKEN`, a fine-grained token for this repository with Contents and
-Pull requests read and write, kept in the `Release` environment (`gh secret set RELEASE_TOKEN
---env Release`); `make token` checks it without changing anything, and each release does too.
+tag is pushed as thearobot, Aro's machine account, with `BOT_TOKEN`: its fine-grained token,
+with Contents and Pull requests read and write on this repository, kept in the `Automations`
+environment, which only `main` can use (`gh secret set BOT_TOKEN --env Automations`). The
+signing key stays in the `Release` environment. `make token` checks the token without
+changing anything, and each release does too.
 
 Layout: `c/` the C core (`lib/`), the command (`cli/`), its tests and ed25519 from
 [Monocypher](https://monocypher.org) 4.0.2 (`vendor/`, BSD-2-Clause or CC0); `go/` the Go
