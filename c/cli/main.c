@@ -38,7 +38,7 @@
 
 /* update's own .update file, built in for "update self". The key signs
  * update's releases; .github/release/verify.sh reads it from here. */
-#define SELF_KEY "Vy/1MiTSq0bulmFoyGqoz5jASjevL4LhLsYeXeu4YVA="
+#define SELF_KEY "TauNTawFzQTbXYeSxDsSYt1AOx5L2srLIclpTSMfOZ0="
 static const char self_policy[] = "update update\nsource github.com/arocomputer/update\nkey ed25519:" SELF_KEY "\n";
 
 /* Where "update watch" and "update service" look by default. */
