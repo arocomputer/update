@@ -5,7 +5,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    # Every action from one release arrives in one pull request.
+    open-pull-requests-limit: 1
+    # Every update arrives in one pull request.
     groups:
-      aro-actions:
-        patterns: ["arocomputer/actions/*"]
+      dependencies:
+        patterns: ["*"]
