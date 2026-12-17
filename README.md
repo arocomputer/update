@@ -197,8 +197,8 @@ workflow adds them to `CHANGELOG.md` in a release commit, tags it, and opens a p
 bringing the notes to main; merge it once the release is out. Then it builds static archives,
 signs them, installs the signed release with `update` itself to prove it, and publishes. The
 tag is pushed with `RELEASE_TOKEN`, a fine-grained token for this repository with Contents and
-Pull requests read and write, kept in the `release` environment (`gh secret set RELEASE_TOKEN
---env release`); `make token` checks it without changing anything, and each release does too.
+Pull requests read and write, kept in the `Release` environment (`gh secret set RELEASE_TOKEN
+--env Release`); `make token` checks it without changing anything, and each release does too.
 
 Layout: `c/` the C core (`lib/`), the command (`cli/`), its tests and ed25519 from
 [Monocypher](https://monocypher.org) 4.0.2 (`vendor/`, BSD-2-Clause or CC0); `go/` the Go

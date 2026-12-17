@@ -6,7 +6,7 @@
 set -eu
 repo=${GITHUB_REPOSITORY:?run this in GitHub Actions}
 fail() { printf 'RELEASE_TOKEN: %s\n' "$*" >&2; exit 1; }
-[ -n "${RELEASE_TOKEN:-}" ] || fail "isn't set; run: gh secret set RELEASE_TOKEN --env release --repo $repo"
+[ -n "${RELEASE_TOKEN:-}" ] || fail "isn't set; run: gh secret set RELEASE_TOKEN --env Release --repo $repo"
 case $RELEASE_TOKEN in
     github_pat_*) kind='a fine-grained token' ;;
     ghp_*) kind='a classic token' ;;
