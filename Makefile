@@ -32,13 +32,13 @@ test: $(CLI) $(LIB) $(HEADERS) c/tests/unit.c c/tests/conformance.c
 	./c/tests/e2e.sh ./build/update-san
 	if command -v go >/dev/null; then cd go && go test ./...; else echo "go isn't installed; skipped the Go tests"; fi
 
-# Check RELEASE_TOKEN in GitHub Actions, where the secret is, without changing anything.
+# Check BOT_TOKEN in GitHub Actions, where the secret is, without changing anything.
 token:
 	gh workflow run token.yml --ref main
 	sleep 5
 	run=$$(gh run list --workflow token.yml --event workflow_dispatch --limit 1 --json databaseId -q '.[0].databaseId'); \
 	status=0; gh run watch "$$run" --exit-status >/dev/null || status=$$?; \
-	gh run view "$$run" --log | sed -n 's/.*\(RELEASE_TOKEN: .*\)/\1/p' | sort -u; exit $$status
+	gh run view "$$run" --log | sed -n 's/.*\(BOT_TOKEN: .*\)/\1/p' | sort -u; exit $$status
 
 # Write vVERSION's notes, then dispatch the Release workflow, which tags and publishes it.
 release:
