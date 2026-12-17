@@ -1,0 +1,17 @@
+{
+  "areas": {
+    "spec": {
+      "description": "The update format and its conformance suite",
+      "paths": ["SPEC.md", "conformance/**"]
+    },
+    "c": {
+      "description": "The C library and command",
+      "paths": ["c/**"]
+    },
+    "go": {
+      "description": "The Go implementation",
+      "paths": ["go/**"]
+    }
+  },
+  "platforms": ["macOS", "Linux"]
+}
