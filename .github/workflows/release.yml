@@ -35,8 +35,8 @@ jobs:
   tag:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # RELEASE_TOKEN lives in the release environment, which only main and v* tags may use.
-    environment: release
+    # RELEASE_TOKEN lives in the Release environment, which only main and v* tags may use.
+    environment: Release
     permissions:
       actions: read
       contents: read
@@ -115,7 +115,7 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
-    environment: release
+    environment: Release
     permissions:
       contents: write
     steps:
