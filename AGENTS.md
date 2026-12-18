@@ -8,3 +8,6 @@
 - Don't hand-edit `c/vendor/`.
 - Releases: `make release VERSION=X.Y.Z` asks for the notes; the Release workflow writes them
   to `CHANGELOG.md`. Never edit `CHANGELOG.md` by hand.
+- Main's ruleset is `.github/rulesets/main.json`: pull requests, the CI checks, and merge commits
+  allowed because a release merges its tagged commit. Change it on GitHub too, then run
+  `sh .github/rulesets/check.sh`.
