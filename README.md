@@ -200,7 +200,8 @@ signs them, installs the signed release with `update` itself to prove it, and pu
 tag is pushed as thearobot, Aro's machine account, with `BOT_TOKEN`: its fine-grained token,
 with Contents and Pull requests read and write on this repository, kept in the `Automations`
 environment, which only `main` can use (`gh secret set BOT_TOKEN --env Automations`). The
-signing key stays in the `Release` environment. `make token` checks the token without
+signing key stays in the `Release` environment, which only `v*` tags can use and which waits for the
+owner's approval before publishing. `make token` checks the token without
 changing anything, and each release does too.
 
 Layout: `c/` the C core (`lib/`), the command (`cli/`), its tests and ed25519 from

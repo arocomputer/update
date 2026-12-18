@@ -36,7 +36,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # BOT_TOKEN, thearobot's token, lives in the Automations environment, which only main may use.
-    environment: Automations
+    environment:
+      name: Automations
+      deployment: false
     permissions:
       actions: read
       contents: read
