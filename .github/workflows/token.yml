@@ -1,4 +1,4 @@
-name: Bot token
+name: token
 
 # Checks BOT_TOKEN without changing anything (.github/release/token.sh). Run it with
 # make token after setting or renewing the token.
