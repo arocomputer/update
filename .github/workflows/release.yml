@@ -117,7 +117,9 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
-    environment: Release
+    environment:
+      name: Release
+      url: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
     permissions:
       contents: write
     steps:
