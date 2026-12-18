@@ -1,4 +1,4 @@
-name: CI
+name: ci
 
 on:
   pull_request:
@@ -14,12 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  c:
-    name: C on ${{ matrix.os }}
+  # The C program's unit, conformance and end-to-end tests under the sanitizers.
+  unit:
+    name: unit (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        include:
+          - { name: linux, os: ubuntu-latest }
+          - { name: linux-arm, os: ubuntu-24.04-arm }
+          - { name: macos, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -30,12 +34,15 @@ jobs:
       # Unit, conformance and end-to-end tests under AddressSanitizer and UBSan.
       - run: make test
 
-  service:
-    name: Service on ${{ matrix.os }}
+  # Installs, checks and removes the real systemd unit or launchd job.
+  e2e:
+    name: e2e (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - { name: linux, os: ubuntu-latest }
+          - { name: macos, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -43,11 +50,10 @@ jobs:
         with:
           persist-credentials: false
       - run: make
-      # Installs, checks and removes the real systemd unit or launchd job.
       - run: sudo c/tests/service.sh ./update
 
+  # The Go client: formatting, vet and tests.
   go:
-    name: Go
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -62,8 +68,8 @@ jobs:
       - run: go test ./...
         working-directory: go
 
-  release-build:
-    name: Release archive and installer
+  # The release archive and the installer, without publishing.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -83,7 +89,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   lint:
-    name: Scripts and workflows
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -95,3 +100,17 @@ jobs:
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
           "$RUNNER_TEMP/actionlint"
+
+  # The one check main's ruleset requires: it passes only when every job above did.
+  gate:
+    name: ci
+    if: always()
+    needs: [unit, e2e, go, build, lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
