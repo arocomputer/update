@@ -52,7 +52,7 @@ jobs:
       - run: make
       - run: sudo c/tests/service.sh ./update
 
-  # The Go client: formatting, vet and tests.
+  # The Go client on the oldest Go it supports: formatting, vet and race tests.
   go:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -65,8 +65,21 @@ jobs:
           go-version-file: go.mod
       - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -race ./...
         working-directory: go
+
+  # The C core and the Go client on the same random input, 30 seconds a target.
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - run: make fuzz
 
   # The release archive and the installer, without publishing.
   build:
@@ -95,6 +108,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - run: shellcheck .github/install.sh c/tests/*.sh .github/release/*.sh .github/action/*.sh .github/rulesets/*.sh
       - name: actionlint
         run: |
@@ -105,7 +123,7 @@ jobs:
   gate:
     name: ci
     if: always()
-    needs: [unit, e2e, go, build, lint]
+    needs: [unit, e2e, go, fuzz, build, lint]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
