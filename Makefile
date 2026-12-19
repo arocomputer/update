@@ -23,7 +23,7 @@ libupdate.a: $(LIB) c/lib/update.h
 	cd build/lib && $(CC) $(WARN) $(CFLAGS) -c $(addprefix ../../,$(LIB))
 	$(AR) rcs $@ build/lib/*.o
 
-test: $(CLI) $(LIB) $(HEADERS) c/tests/unit.c c/tests/conformance.c
+test: $(CLI) $(LIB) $(HEADERS) c/tests/unit.c c/tests/conformance.c c/tests/describe.h
 	mkdir -p build
 	$(CC) $(WARN) $(SAN) -o build/unit c/tests/unit.c $(LIB)
 	$(CC) $(WARN) $(SAN) -o build/conformance c/tests/conformance.c $(LIB)
@@ -31,7 +31,18 @@ test: $(CLI) $(LIB) $(HEADERS) c/tests/unit.c c/tests/conformance.c
 	./build/unit
 	./build/conformance conformance
 	./c/tests/e2e.sh ./build/update-san
-	if command -v go >/dev/null; then cd go && go test ./...; else echo "go isn't installed; skipped the Go tests"; fi
+	if command -v go >/dev/null; then cd go && go test -race ./...; else echo "go isn't installed; skipped the Go tests"; fi
+
+# Give the C core (under AddressSanitizer and UBSan) and the Go package the same random input,
+# and fail when they disagree. Needs Linux and GCC. Go doesn't see a changed C file; CORE tells it.
+FUZZTIME ?= 30s
+CORE = $(shell cat $(LIB) c/lib/update.h c/tests/describe.h | cksum | cut -d' ' -f1)
+fuzz:
+	rm -rf build/fuzz && mkdir -p build/fuzz
+	cd build/fuzz && gcc $(WARN) $(SAN) -fno-sanitize-recover=all -c $(addprefix ../../,$(LIB)) && ar rcs libcore.a *.o
+	set -e; cd go; for target in FuzzPolicy FuzzRelease FuzzOpen FuzzDecide; do \
+	CC=gcc CGO_CFLAGS="-g -O1 -DCORE=$(CORE)" CGO_LDFLAGS="$(CURDIR)/build/fuzz/libcore.a -lubsan" \
+	go test -asan -tags fuzz -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZTIME) .; done
 
 # Check BOT_TOKEN in GitHub Actions, where the secret is, without changing anything.
 token:
@@ -53,4 +64,4 @@ clean:
 	rm -rf update libupdate.a build
 
 # update is always rebuilt (about a second), so VERSION=... always takes effect.
-.PHONY: all update test release install clean token
+.PHONY: all update test fuzz release install clean token

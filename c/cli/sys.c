@@ -94,8 +94,13 @@ int run(char *const argv[], char *out, size_t outlen)
 	if (out && pipe(fds) != 0)
 		return -1;
 	pid_t pid = fork();
-	if (pid < 0)
+	if (pid < 0) {
+		if (out) {
+			close(fds[0]);
+			close(fds[1]);
+		}
 		return -1;
+	}
 	if (pid == 0) {
 		if (out) {
 			dup2(fds[1], 1);
