@@ -1,7 +1,9 @@
 # Changelog
 
-Written by each release from the notes "make release" asks for, newest first; never edited
-by hand.
+Newest first. Changes land under `## Unreleased` until the release's pull request names the
+version; that section becomes the GitHub release's notes.
+
+## Unreleased
 
 ## v0.5.0 - 2026-12-18
 
