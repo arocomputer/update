@@ -3,6 +3,20 @@
 Written by each release from the notes "make release" asks for, newest first; never edited
 by hand.
 
+## v0.5.0 - 2026-12-18
+
+- fix: sign update's releases with a new key
+- ci: release as thearobot with BOT_TOKEN, now that RELEASE_TOKEN is gone (#13)
+- ci: group every dependency update in one pull request (#12)
+- ci: pin Aro's actions to v1.1.0 (#11)
+- ci: capitalize the environment's name (#10)
+- ci: label issues and pull requests with Aro's shared set (#9)
+- ci: lint workflows, scan for secrets, and report failures on main (#8)
+- ci: describe Dependabot's pull requests by what they update (#7)
+- Check RELEASE_TOKEN with make token, and before every release tags
+- Release from reviewed notes, the way Mux does
+- Releases are now signed with a new key. Installs of v0.4.0 or earlier can't verify them; reinstall once with install.sh.
+
 ## v0.4.0
 
 - Format version 3: `request /ABSOLUTE/PATH` lets a program ask for its own update now, say
