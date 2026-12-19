@@ -1,5 +1,5 @@
 # update: "make" builds the CLI and libupdate.a; "make test" runs every test
-# (C under AddressSanitizer and UBSan, then Go); "make release VERSION=X.Y.Z" releases.
+# (C under AddressSanitizer and UBSan, then Go).
 CC      ?= cc
 CFLAGS  ?= -O2
 WARN     = -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Werror
@@ -7,7 +7,6 @@ WARN     = -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Werror
 SAN      = -g -O0 -fsanitize=address,undefined -fno-omit-frame-pointer
 PREFIX  ?= /usr/local
 VERSION ?= 0.0.0
-VERSION_TAG = $(if $(filter command line,$(origin VERSION)),$(VERSION),)
 
 LIB      = c/lib/update.c c/lib/crypto.c c/vendor/monocypher/monocypher.c c/vendor/monocypher/monocypher-ed25519.c
 CLI      = c/cli/main.c c/cli/sys.c
@@ -52,10 +51,6 @@ token:
 	status=0; gh run watch "$$run" --exit-status >/dev/null || status=$$?; \
 	gh run view "$$run" --log | sed -n 's/.*\(BOT_TOKEN: .*\)/\1/p' | sort -u; exit $$status
 
-# Write vVERSION's notes, then dispatch the Release workflow, which tags and publishes it.
-release:
-	.github/release/release.sh $(VERSION_TAG)
-
 install: update
 	install -d $(DESTDIR)$(PREFIX)/bin
 	install -m 755 update $(DESTDIR)$(PREFIX)/bin/update
@@ -64,4 +59,4 @@ clean:
 	rm -rf update libupdate.a build
 
 # update is always rebuilt (about a second), so VERSION=... always takes effect.
-.PHONY: all update test fuzz release install clean token
+.PHONY: all update test fuzz install clean token

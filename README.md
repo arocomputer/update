@@ -189,21 +189,20 @@ verified.
 make                         # ./update and libupdate.a
 make test                    # C unit, conformance and end-to-end tests under ASan and UBSan, then Go
 make fuzz FUZZTIME=5m        # the C core and Go package on the same random input (Linux, GCC)
-make release VERSION=0.5.0   # write the notes, then release
 bunx husky@9.1.7             # once per clone: the pre-commit hook
 ```
 
-`make release` checks that main is clean, pushed and green, runs `make test`, and opens the
-notes in your editor, drafted from the pull requests since the last release. The Release
-workflow adds them to `CHANGELOG.md` in a release commit, tags it, and opens a pull request
-bringing the notes to main; merge it once the release is out. Then it builds static archives,
-signs them, installs the signed release with `update` itself to prove it, and publishes. The
-tag is pushed as thearobot, Aro's machine account, with `BOT_TOKEN`: its fine-grained token,
-with Contents and Pull requests read and write on this repository, kept in the `Automations`
-environment, which only `main` can use (`gh secret set BOT_TOKEN --env Automations`). The
-signing key stays in the `Release` environment, which only `v*` tags can use and which waits for the
-owner's approval before publishing. `make token` checks the token without
-changing anything, and each release does too.
+To release, open Actions, **release**, **Run workflow** and type the version, such as `v0.6.0` (or
+`gh workflow run release.yml -f tag=v0.6.0`). A pull request opens that moves the Unreleased notes
+in `CHANGELOG.md` under that version. Merging it is the release: once CI passes on main, the
+version is tagged, and the workflow builds static archives, signs them, installs the signed release
+with `update` itself to prove it, and publishes once the owner approves.
+
+Opening and tagging run as thearobot, Aro's machine account, with `BOT_TOKEN`: its fine-grained
+token, with Contents and Pull requests read and write on this repository, kept in the `Automations`
+environment, which only `main` can use (`gh secret set BOT_TOKEN --env Automations`). `make token`
+checks it without changing anything. The signing key stays in the `Release` environment, which only
+`v*` tags can use and which waits for the owner's approval.
 
 Layout: `c/` the C core (`lib/`), the command (`cli/`), its tests and ed25519 from
 [Monocypher](https://monocypher.org) 4.0.2 (`vendor/`, BSD-2-Clause or CC0); `go/` the Go

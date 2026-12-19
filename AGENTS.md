@@ -7,8 +7,9 @@
 - Run `make test` (C under sanitizers, then Go) before pushing, and `make fuzz` after changing
   a parser. It fails when C and Go disagree; turn what it finds into a `conformance/` case.
 - Don't hand-edit `c/vendor/`.
-- Releases: `make release VERSION=X.Y.Z` asks for the notes; the Release workflow writes them
-  to `CHANGELOG.md`. Never edit `CHANGELOG.md` by hand.
-- Main's ruleset is `.github/rulesets/main.json`: pull requests, the CI checks, and merge commits
-  allowed because a release merges its tagged commit. Change it on GitHub too, then run
+- A change people will notice gets a line under `## Unreleased` in `CHANGELOG.md`.
+- Releases: the release workflow opens a pull request for a version, and merging it is the
+  release. Never choose a version, run that workflow or merge its pull request without the
+  owner's go-ahead.
+- Main's ruleset is `.github/rulesets/main.json`: pull requests and the CI checks. Change it on GitHub too, then run
   `sh .github/rulesets/check.sh`.

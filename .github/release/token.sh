@@ -1,8 +1,7 @@
 #!/bin/sh
 # token.sh: check that BOT_TOKEN (thearobot's token) can do what a release needs here, without changing
 # anything: GitHub accepts it, it may push (a dry-run push) and it may read pull requests.
-# Runs in GitHub Actions, where the secret is: the token workflow, and each release before
-# it tags.
+# Runs in GitHub Actions, where the secret is: the token workflow.
 set -eu
 repo=${GITHUB_REPOSITORY:?run this in GitHub Actions}
 fail() { printf 'BOT_TOKEN: %s\n' "$*" >&2; exit 1; }
