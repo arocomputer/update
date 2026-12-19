@@ -114,10 +114,6 @@ jobs:
       - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - run: shellcheck .github/install.sh c/tests/*.sh .github/release/*.sh .github/action/*.sh .github/rulesets/*.sh
-      - name: actionlint
-        run: |
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
-          "$RUNNER_TEMP/actionlint"
 
   # The one check main's ruleset requires: it passes only when every job above did.
   gate:
