@@ -79,6 +79,7 @@ jobs:
   verify:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read
@@ -105,6 +106,7 @@ jobs:
           - { os: macos-latest, platform: darwin_arm64 }
           - { os: macos-latest, platform: darwin_amd64 }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,6 +123,7 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: Release
       url: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
