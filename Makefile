@@ -3,7 +3,8 @@
 CC      ?= cc
 CFLAGS  ?= -O2
 WARN     = -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Werror
-SAN      = -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+# -O0: GCC takes 35 seconds over monocypher.c's checks at -O1, and half a second here.
+SAN      = -g -O0 -fsanitize=address,undefined -fno-omit-frame-pointer
 PREFIX  ?= /usr/local
 VERSION ?= 0.0.0
 VERSION_TAG = $(if $(filter command line,$(origin VERSION)),$(VERSION),)
