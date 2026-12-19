@@ -1,4 +1,4 @@
-name: Release
+name: release
 
 # "make release VERSION=X.Y.Z" dispatches this with reviewed notes. The tag job adds them to
 # CHANGELOG.md in a release commit on top of the checked main commit, tags that commit as
@@ -36,7 +36,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # BOT_TOKEN, thearobot's token, lives in the Automations environment, which only main may use.
-    environment: Automations
+    environment:
+      name: Automations
+      deployment: false
     permissions:
       actions: read
       contents: read
@@ -74,7 +76,7 @@ jobs:
           GH_TOKEN="$BOT_TOKEN" gh pr create --base main --head "release/$TAG" --title "release: $TAG" \
             --body "Adds the $TAG notes to CHANGELOG.md. The $TAG tag already points at this commit; merge once the release is out."
 
-  check:
+  verify:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -90,7 +92,7 @@ jobs:
         run: .github/release/check.sh "$GITHUB_REF_NAME"
 
   build:
-    needs: check
+    needs: verify
     strategy:
       matrix:
         include:
@@ -115,7 +117,9 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
-    environment: Release
+    environment:
+      name: Release
+      url: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
     permissions:
       contents: write
     steps:
