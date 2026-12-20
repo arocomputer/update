@@ -11,5 +11,5 @@
 - Releases: the release workflow opens a pull request for a version, and merging it is the
   release. Never choose a version, run that workflow or merge its pull request without the
   owner's go-ahead.
-- Main's ruleset is `.github/rulesets/main.json`: pull requests and the CI checks. Change it on GitHub too, then run
+- Dev's ruleset is `.github/rulesets/dev.json`: pull requests and the CI checks. Change it on GitHub too, then run
   `sh .github/rulesets/check.sh`.

@@ -194,13 +194,13 @@ bunx husky@9.1.7             # once per clone: the pre-commit hook
 
 To release, open Actions, **release**, **Run workflow** and type the version, such as `v0.6.0` (or
 `gh workflow run release.yml -f tag=v0.6.0`). A pull request opens that moves the Unreleased notes
-in `CHANGELOG.md` under that version. Merging it is the release: once CI passes on main, the
+in `CHANGELOG.md` under that version. Merging it is the release: once CI passes on dev, the
 version is tagged, and the workflow builds static archives, signs them, installs the signed release
 with `update` itself to prove it, and publishes once the owner approves.
 
 Opening and tagging run as thearobot, Aro's machine account, with `BOT_TOKEN`: its fine-grained
 token, with Contents and Pull requests read and write on this repository, kept in the `Automations`
-environment, which only `main` can use (`gh secret set BOT_TOKEN --env Automations`). `make token`
+environment, which only `dev` can use (`gh secret set BOT_TOKEN --env Automations`). `make token`
 checks it without changing anything. The signing key stays in the `Release` environment, which only
 `v*` tags can use and which waits for the owner's approval.
 
