@@ -1,13 +1,13 @@
 name: release
 
 # Running this workflow with a version opens the release's pull request, which moves the
-# Unreleased notes in CHANGELOG.md under it. Once that merges and CI passes on main, the version is
+# Unreleased notes in CHANGELOG.md under it. Once that merges and CI passes on dev, the version is
 # tagged. The tag builds static archives for Linux and macOS, signs NAME.release with the key in the
 # Release environment, installs that signed release for real, and publishes a GitHub release with
 # the notes, after the owner approves.
 #
 # Opening and tagging run as thearobot, with BOT_TOKEN from the Automations environment, which
-# only main can use, because a push made with the job's own token starts no workflow.
+# only dev can use, because a push made with the job's own token starts no workflow.
 on:
   workflow_dispatch:
     inputs:
@@ -15,10 +15,10 @@ on:
         description: Version to release, such as v0.6.0
         required: true
         type: string
-  workflow_run: # zizmor: ignore[dangerous-triggers] -- runs only after CI passed on a push to main, on main's own commit
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- runs only after CI passed on a push to dev, on dev's own commit
     workflows: [ci]
     types: [completed]
-    branches: [main]
+    branches: [dev]
   push:
     tags: ['v*']
 
@@ -56,13 +56,13 @@ jobs:
           tag: ${{ inputs.tag }}
           token: ${{ secrets.BOT_TOKEN }}
 
-  # Tags the changelog's newest version once CI passes on main, unless it's already tagged.
+  # Tags the changelog's newest version once CI passes on dev, unless it's already tagged.
   tag:
     if: >-
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_branch == 'dev' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     environment:
       name: Automations
@@ -96,7 +96,7 @@ jobs:
           fetch-depth: 0
       - name: Require a stable version
         run: grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$GITHUB_REF_NAME"
-      # On main, with notes in CHANGELOG.md and CI passed on its commit.
+      # On dev, with notes in CHANGELOG.md and CI passed on its commit.
       - uses: arocomputer/actions/release/check@bf3ab39451da38f7d7371b6d68784576f3e83aef # release/check/v1.1.0
         with:
           tag: ${{ github.ref_name }}

@@ -45,7 +45,7 @@ fuzz:
 
 # Check BOT_TOKEN in GitHub Actions, where the secret is, without changing anything.
 token:
-	gh workflow run token.yml --ref main
+	gh workflow run token.yml --ref dev
 	sleep 5
 	run=$$(gh run list --workflow token.yml --event workflow_dispatch --limit 1 --json databaseId -q '.[0].databaseId'); \
 	status=0; gh run watch "$$run" --exit-status >/dev/null || status=$$?; \

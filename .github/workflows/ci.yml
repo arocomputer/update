@@ -3,7 +3,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
@@ -115,7 +115,7 @@ jobs:
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - run: shellcheck .github/install.sh c/tests/*.sh .github/release/*.sh .github/action/*.sh .github/rulesets/*.sh
 
-  # The one check main's ruleset requires: it passes only when every job above did.
+  # The one check dev's ruleset requires: it passes only when every job above did.
   gate:
     name: ci
     if: always()
